@@ -15,23 +15,25 @@ them, and moving contacts that leave the plot of their track.
 from Resolume: a harbour approach on a 24 km scope, a bay open to the north, the sweep just past
 east with the trail fading behind it.*
 
-> **Before you rely on this:** it's released at **v0.2.0**, and it's still early days. The scope is measured
+> **Before you rely on this:** this is **v0.3.1**, and it's still early days. The scope is measured
 > rather than asserted, by a harness that drives the real plugin classes headlessly, at two rasters
 > and on a software renderer: a point target's arc has a half-power width of Beamwidth to 0.004
 > degrees; its streak is c tau / 2 long to 8 × 10⁻⁵ of a range bin, running outward; every bearing
 > is painted exactly once a rotation at whole, fractional and jittered frame rates; equal targets
 > fall with range with a slope of −3.9998 against the radar equation's −4, and are flat with STC at
-> n = 4; the phosphor holds its two-term decay to 2 × 10⁻⁷. Thirty-two models that are wrong on purpose are
+> n = 4; the phosphor holds its two-term decay to 2 × 10⁻⁷. Thirty-three models that are wrong on purpose are
 > each shown to fail their check, and one-character mutations of the shipped shaders and code are caught.
 > All 71 parameters over both plugins are shown to change the picture. **The checks verify the
 > stated model, not a real radar**: the phosphor's time constants are stretched to video rates on
 > purpose, and the synthetic sea is made to look right, not measured (see Known limits).
-> It's **never been loaded into Resolume on macOS**; the one host it's run in there is the
-> fleet's own test host, `oxbow`, for 120 frames each.
+> On macOS, Resolume has only driven v0.3.1 through Arena's REST API: both plugins load in Arena
+> 7.29, and their eleven presets are listed, each recalls exactly, and each was drawn there as a
+> still on a test picture, never watched moving. The fleet's own test host, `oxbow`, has run each
+> plugin for 120 frames.
 > **The Sprites group is new in v0.2.0.** It's measured by the same harness (what a file becomes,
 > the threshold, the count, size and orientation off the painted picture, the speed off the
 > phosphor, the beam revealing them and the phosphor letting them go, the same frame twice), runs
-> in the browser demo, and has been in Resolume Arena on Windows (below), never on macOS.
+> in the browser demo, and has been in Resolume Arena on Windows (below), never driven on macOS.
 > A build of the v0.3.0 code (CI's MSVC DLLs from 3943847, the same but for the version number)
 > loads, registers and renders in Resolume Arena 7.27.1 on software rendering (win-lab, Mesa
 > llvmpipe, no GPU, no sound device), with every control matching what the plugins declare (43 and
@@ -42,7 +44,7 @@ east with the trail fading behind it.*
 > 34, with the rest inconclusive (none dead). The v0.3.0 controls are among the inconclusive ones,
 > as they would be: Path and Start With only act as sprites start. The harness's own sweep (every
 > one of the 71 parameters moves the picture) covers the rest. v0.2.0 passed the same gate with 40
-> and 38 controls, v0.1.0 with 29 and 27.
+> and 38 controls, v0.1.0 with 29 and 27. v0.3.1 on Windows: WINDOWS_PENDING.
 >
 > The sprites were also tried by hand in SW Radar, ten of them. At v0.2.0: the built-in blip, the
 > test alien as a PNG, the same PNG from a folder named with accents, emoji and katakana, a file
@@ -58,6 +60,14 @@ east with the trail fading behind it.*
 > on the scope rotation by rotation, which way up a sprite is, its colour), they run in the
 > browser demo, and they've been in Resolume Arena on Windows (above). At their defaults the
 > plugins draw exactly what v0.2.0 drew.
+>
+> **New in v0.3.1:** eleven presets in Resolume's own preset menu (see *Presets in Resolume's
+> preset menu*), and fixes. Audio Strobe and Audio Contacts no longer fire on nearly every small
+> change in the music; SW Radar Over's soft and half-transparent edges echo at their proper
+> strength; SW Radar's circle has no dark edge over other layers; both plugins give Resolume's
+> drawing state back as they found it and free everything when they're removed; and the log works
+> whatever your home folder is called. Each fix is proven by a harness check that fails on
+> v0.3.0's code, not watched in Resolume.
 >
 > Try it on a spare layer before you put it in a show.
 >
@@ -127,6 +137,8 @@ touches none of it.
    Bring **Mix** down to see the clip under its own echoes.
 7. For contacts of your own: raise **Sprite Count**, then choose a PNG in **Sprite File** (see *The
    Sprites group* below). Without a file they're radar blips.
+8. For a ready-made look, pick one from the preset menu at the top of the panel (see *Presets in
+   Resolume's preset menu* below).
 
 ---
 
@@ -198,7 +210,10 @@ The Over only:
 
 **Threshold** (0 to 1, default 0.2). How bright a part of the clip must be to echo. The clip's
 **brightest channel** is used, not its luma, so a saturated blue ring echoes as well as a white
-one. The clip's alpha multiplies it.
+one. The clip's alpha multiplies it: a transparent area reflects nothing and a half-transparent
+edge half. Before v0.3.1 the alpha was applied twice (Resolume hands an effect its clip with the
+colour already multiplied by the alpha, and the plugin multiplied again), so soft edges and
+half-transparent parts echoed much too faintly, often not at all under the Threshold.
 
 ## The Audio group
 
@@ -208,6 +223,12 @@ another radar shows on a real scope. **Audio Contacts** (the source only, 0 to 1
 onset puts a strong echo 20 to 60 degrees ahead of the sweep, which the sweep then finds and
 which lives three rotations. Both are amounts; 0 is off. The first frame after a clip trigger fires nothing, even if the
 music is already loud.
+
+From v0.3.1 they fire on the music's onsets and not on every small change in it. Resolume draws
+each frame more than once, for its output, its preview and its thumbnails, at the same moment.
+Before, every one of those extra draws reset the onset detector, so almost any small rise counted
+as a beat and the scope filled with spokes (and, in the source, contacts). Now a draw with no time
+in it changes nothing, so the preview and the output fire on the same beats.
 
 A regular beat gives spokes that **stand still**: a beat every half second at 24 rpm is a fifth of
 a turn, so five spokes come back at the same five bearings every rotation. Change RPM, or play
@@ -232,6 +253,9 @@ the ship's heading (north). Each is one pixel wide.
 
 **Scope Size** (0 to 1; default 0 in the source, 1 in the Over). From the scope inscribed in the
 frame (0) to a circle covering the whole frame (1). At 1 the bearing scale is outside the frame.
+In the source, outside the circle is transparent, so the layers below show round it. From v0.3.1
+the circle's edge blends into them cleanly; before, it had a thin dark edge, because Resolume reads
+a source's colour as straight and the plugin wrote it already multiplied by its transparency.
 
 **Mix** (the Over only, 0 to 1, default 1). The clip under the scope. At 1 the output is opaque
 whatever the clip's alpha; at 0 the clip is returned exactly, alpha and all.
@@ -409,6 +433,59 @@ picture's sake.*
 
 ---
 
+## Presets in Resolume's preset menu
+
+From v0.3.1, Resolume's own preset menu, the dropdown at the top of the panel, has six presets for
+SW Radar and five for SW Radar Over. Neither plugin has a Preset control of its own, so all eleven
+are Arena-only.
+
+**SW Radar.** All six keep the source's STC (2.6):
+
+- **Long-Range Search**: a slow search, 6 rpm (a turn every ten seconds) on a 120 km scope, with
+  a 12 µs pulse (1.8 km of streak) and a 15 s afterglow, so the trail lingers for more than a
+  turn. P7, twelve contacts.
+- **Green Harbour**: close in, about 12.7 km, with a 0.25 µs pulse and a 1-degree beam, so the
+  contacts are small and sharp, at 30 rpm on the green phosphor.
+- **Storm Cells**: Land 0, Rain at full and +10 dB of Gain, which brings out the rain cells (see
+  the Returns group), on a 48 km scope in P19 orange.
+- **Busy Strait**: 60 rpm, 16 contacts (the most there can be) and a 0.6 s afterglow: a turn a
+  second and a short trail, on P7 with a strong flash.
+- **Ghost Trails**: a 20 s afterglow, so each contact leaves a dotted track of its old paints,
+  with the heading line off, in P19.
+- **Old Wide Beam**: a 10-degree beam with full sidelobes and an 8 µs pulse, so every contact is
+  a wide block with faint arcs either side, under heavy clutter and noise, on the green phosphor.
+
+**SW Radar Over.** All five keep the Over's own Range, Gain and STC (24 km, +8 dB, flat):
+
+- **Clean Echo**: a 0.7-degree beam, a 0.1 µs pulse, no sidelobes and no clutter, so the clip's
+  shapes come back nearly as they are.
+- **Green Tube**: the green phosphor, with the rings, the bearing marks and the heading line.
+- **Amber Ghost**: P19 with a 15 s afterglow and a slow 8 rpm antenna, and Threshold at 0.3 so
+  only the brighter parts of the clip echo.
+- **Smeared Return**: a 10-degree beam, full sidelobes and an 8 µs pulse: the clip smeared round
+  and outward.
+- **Fast Scan**: a 90 rpm antenna and a 0.3 s afterglow: a fast sweep with a short trail.
+
+`presets/arena.json`, in the source, has the exact names and values; the groups above say what
+each value does. A preset with another Range, recalled under a long Persistence, leaves the old
+map's ghost under the new one for a while, as any Range change does.
+
+There's nothing to install. The first time Arena or Avenue loads Radar, it writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Radar/` and
+`Documents/Resolume Arena/Presets/Video Effects/SW Radar Over/` (Avenue's own folders in Avenue)
+before Resolume reads those folders, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave **Direction**, **Audio** (which FFT source feeds it),
+**Audio Strobe**, **Scope Size** and the whole **Sprites** group alone, because the sprites are
+tied to your own picture file (Sprite File, Sprite Threshold, Sprite Count, Sprite Size, Sprite
+Speed, Speed Spread, Stability, Orientation, Hue, Saturation, Grow On Approach, Path, Start With
+and Sprite Colour). SW Radar's also leave **Seed** (which coastline) and **Audio Contacts** alone,
+and SW Radar Over's leave **Mix** and Arena's own Opacity. Radar only replaces a preset it wrote
+and you haven't changed: edit one and yours stays, delete one and it stays gone. Delete the
+`SW Radar` or `SW Radar Over` folder to get them back, or set the environment variable
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
+
+---
+
 ## How it works
 
 - **The antenna** turns at RPM × the host's real elapsed time (the clock is Resolume's, in double
@@ -430,6 +507,10 @@ picture's sake.*
   surface into range and bearing samples each sprite's picture there too, averaged over the pulse;
   the paint convolves it with the beam. The phosphor keeps the sprites' share of every echo beside
   the whole, decaying the same way, which is what lets Hue and Saturation colour them alone.
+- **A draw with no time in it changes nothing.** Everything moves by the host's elapsed time, so
+  when Resolume draws the same moment again for its preview or a thumbnail, the antenna, the
+  phosphor, the contacts, the sprites and, from v0.3.1, the audio's onsets stay exactly where they
+  were: three draws of every frame give the same picture, to the bit, as one.
 - **No sin, cos or atan** in the shaders: GLSL doesn't bound their error, and a software renderer's
   sine made a beam 3% too wide. The shaders use their own, built from bounded operations.
 
@@ -447,7 +528,9 @@ on Apple's.
 
 Since the sprites the phosphor has four 32-bit channels per texel instead of two (the sprites'
 share sits beside the whole), so each instance holds more GPU memory for its buffers: about 88 MB
-for SW Radar and 80 MB for SW Radar Over, where v0.1.0 held 48 and 40.
+for SW Radar and 80 MB for SW Radar Over, where v0.1.0 held 48 and 40. From v0.3.1 removing an
+instance gives all of it back; before, each one left its beam table behind on the GPU (a small
+texture and its framebuffer).
 
 ---
 
@@ -466,6 +549,16 @@ land hides what is behind it and the sea returns little.
 **I can't see the rain.** Lower Land, raise Gain, and raise Rain.
 
 **The spokes stand still.** A regular beat at a rotation that divides it (see the Audio group).
+
+**Audio Strobe fires on nearly everything.** From v0.3.1 it shouldn't: Resolume's extra draws of
+each frame used to reset the onset detector (see the Audio group). If it still does, lower Audio
+Strobe, or report it with the music and Resolume's version.
+
+**A thin dark ring round the scope over other layers.** From v0.3.1 there shouldn't be one (see
+Scope Size). If you see it, report it with the layer's blend mode.
+
+**A soft-edged or half-transparent clip barely echoes in the Over.** From v0.3.1 its edges echo at
+their proper strength (see the Threshold). If they're still faint, lower Threshold.
 
 **No sprites.** Sprite Count is 0 by default; raise it.
 
@@ -501,7 +594,15 @@ macOS    ~/Library/Logs/radar/radar.YYYY-MM-DD.log
 Windows  %LOCALAPPDATA%\radar\logs\radar.YYYY-MM-DD.log
 ```
 
-It records the GL vendor, renderer and version at load, and which shader failed if one did.
+It records the GL vendor, renderer and version at load, and which shader failed if one did. From
+v0.3.1 the folder is made directly rather than by a shell command, so an apostrophe in your home
+folder's name no longer stops the log being written. Inside Resolume, when the plugin writes or
+updates its presets, the log says how many and where.
+
+Before v0.3.1, a host that left a pixel-upload buffer bound made every frame of both plugins fail,
+so they showed nothing. From v0.3.1 the plugins set their own drawing state for their passes and
+give Resolume's back afterwards, when they load, every frame and when they're removed, so nothing
+Resolume has bound changes the picture, and nothing of theirs is left bound for the next effect.
 
 ---
 
@@ -539,14 +640,19 @@ It records the GL vendor, renderer and version at load, and which shader failed 
 - **Two paths and no more.** Closing (rim to centre) and Transit (top to bottom); no sectors, no
   other headings, no paths of your own.
 - **The sprites have been in Resolume only on Windows**, in Arena on software rendering (see the
-  top of this guide), never on macOS; the file parameter's dialog there is untested in a host.
-- **Never loaded into Resolume on macOS.** Everything numeric was compiled, rendered and measured
-  offline against the real plugin classes in a headless GL context, plus an `oxbow` load. No real
-  audio has reached it in a host: the audio controls were checked with a synthetic spectrum only.
+  top of this guide), never driven on macOS (the presets leave them alone); the file parameter's
+  dialog there is untested in a host.
+- **In Resolume on macOS, only driven through Arena's REST API.** v0.3.1 loads in Arena 7.29 and
+  its eleven presets are listed, recalled exactly and drawn as stills on a test picture; nobody
+  has watched the sweep turn in Arena's window. Everything numeric was compiled, rendered and
+  measured offline against the real plugin classes in a headless GL context, plus an `oxbow`
+  load, and the v0.3.1 fixes are proven by the harness, not in Resolume. No real audio has
+  reached it in a host: the audio controls were checked with a synthetic spectrum only.
+  v0.3.1 on Windows: WINDOWS_PENDING.
 - **Never seen on camera footage**, only on Resolume's bundled CG loops and the harness's card.
 - **Only ever run on an Apple M4 Max**, although the macOS build contains an Intel slice. On
   Windows, see the note at the top of this guide.
-- **No presets**, no OpenFX version.
+- **No Preset control**: the eleven presets are only in Resolume's own menu. No OpenFX version.
 - **There's a browser demo** at [radar-demo.stoatworks-labs.com](https://radar-demo.stoatworks-labs.com/).
   It's a port to a web page rather than the plugin: the shaders run unedited in WebGL2, and the sweep's
   crossing rule, the per-bearing timing, the clock and the sea's contacts and rain are rewritten

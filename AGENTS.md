@@ -6,6 +6,12 @@ Built 2026-09-25 in one session, tranche five, from an idea Allan picked
 himself. The spec is `~/Projects/resolume/specs/SPEC-radar.md`; the briefs are
 `~/Projects/resolume/specs/BRIEF.md` and `BRIEF-ADDENDUM.md`.
 
+Public at github.com/stoatworks-labs/radar: **v0.1.0** 2026-09-25, **v0.2.0** (the sprites)
+2026-10-15, **v0.3.0** (Path, Start With, Head In, Sprite Colour) 2026-10-16. **v0.3.1** adds
+Arena-native presets (eleven, below) and the fixes under "Resolume's habits, found for v0.3.1"
+in the traps. On macOS Resolume has only driven it through its REST API (the presets);
+v0.3.1 on Windows: WINDOWS_PENDING.
+
 ## The one idea
 
 **A plan-position indicator is a CRT whose trace runs out from the centre along
@@ -53,13 +59,17 @@ bins**, never the host's raster (`Controls.h`, `kBearings`/`kRanges`).
    surface resampled in range x bearing and averaged over the pulse's range
    footprint `[r - L, r]`; in the source, times the radar shadow
    `exp( -land crossed / 1.5 km )`; in the Over, the clip's brightest channel
-   over Threshold, times alpha.
+   over Threshold, times alpha (the input is premultiplied, so the channel
+   already carries it; v0.3.0 multiplied by alpha a second time).
 6. **Paint**, the wedge's columns only, into a scratch buffer copied back over
    the phosphor's same columns: `S' = S x Carry + echo x (Flash, 1)`.
 7. **Composite**: each screen pixel's range and bearing (north up, clockwise)
    read its four nearest texels, EACH faded by its own column, and
    interpolate by hand; the two components glow in their colours; rings,
    bearing marks and the heading line one pixel wide; `1 - exp( -light )`.
+   The source writes it as straight alpha (the tube's colour wherever the
+   circle has any coverage, alpha the coverage, (0, 0, 0, 0) outside), which is how
+   Resolume reads a source; the Over writes premultiplied.
 
 ### The echo
 
@@ -115,7 +125,10 @@ compounding), and the GPU's per-frame work is the wedge, not the grid.
 
 The clip IS the reflectivity: its **brightest channel** (not luma: a saturated
 blue ring has luma 0.07 and would never echo) over Threshold, times alpha,
-laid under the scope in range and bearing. Scope Size 1 (the Over's default)
+laid under the scope in range and bearing. Resolume hands an effect its input
+premultiplied, so `surfaceAt()` takes the brightest channel as it is: that is
+already brightness x coverage. (v0.3.0 multiplied by `c.a` again, alpha
+squared; see the traps.) Scope Size 1 (the Over's default)
 makes the scope's circle cover the whole frame; Mix brings the clip back, and
 the output alpha is `mix( clip alpha, 1, Mix )` (Resolume's DXV demo clips
 carry alpha; a scope painted over a transparent clip is opaque). At Mix 0 the
@@ -132,6 +145,11 @@ Contacts: a strong transient echo 20-60 degrees ahead of the sweep, living
 three rotations). The analyser's sensitivity is fixed at the fleet default;
 the two controls are amounts, 0 = off. A clock jump (a clip trigger)
 resets the analyser, primed: the loud frame it lands on fires nothing.
+**A frame with no time in it moves nothing** (from v0.3.1): every one-pole's
+coefficient is 0 at dt 0, and only the first frame after a reset snaps
+(`coefficient( dt, tau, first, snap )` in `Audio.cpp`). Resolume draws each
+instant two or more times at one SetTime, and the copied analyser snapped on
+dt 0 (see the traps).
 
 ## Sprites (radar#5, 2026-10-13)
 
@@ -140,7 +158,7 @@ objects": his own image as contacts closing on the centre, with a threshold, a
 count, a size, a speed, same-or-varied speeds, steady-or-wandering, upright or
 bottom-to-the-centre, hue and saturation, and optionally growth on approach.
 Built on `claude/contacts`, released in **v0.2.0** (2026-10-15); in Resolume Arena on Windows
-(the gate and a hand check, below), never in Resolume on macOS.
+(the gate and a hand check, below), never driven in Resolume on macOS.
 
 **A sprite is an extended target, not an overlay.** The reflect pass samples
 each sprite's mask where it resamples the surface (a second channel, G, of the
@@ -273,7 +291,7 @@ Steve's reply on radar#5 (2026-10-15) after v0.2.0, decided with Allan: a second
 moving north through still objects, sprites sliding off the bottom), a "start with" count that
 fills the scope over about a crossing, head-first as a third orientation, and the picture's own
 colour "if it is trivial". Built on `claude/transit`, released in **v0.3.0** (2026-10-16); in Arena on Windows (the gate,
-17/17 on CI's MSVC build of 3943847, and by hand), never on macOS.
+17/17 on CI's MSVC build of 3943847, and by hand), never driven on macOS.
 
 **Parameters**, appended after Grow On Approach and before the About block in both plugins
 (`PT_SPRITE_PATH`, `PT_SPRITE_START`, `PT_SPRITE_COLOUR`), so the Sprites group stays one run and
@@ -440,7 +458,9 @@ against (memory: another two RGBA32F buffers).
   Threshold (the Over's clip), Audio Strobe / Audio Contacts (the audio's two
   events, amounts), Heading Line (the spec's "heading marker (optional)"),
   Scope Size (inscribed to covering the frame). **No presets** (the spec asks
-  for none; row 1 would only restate the defaults).
+  for none; row 1 would only restate the defaults). v0.3.1 adds eleven
+  Arena-native presets in Resolume's own menu, still with no Preset control
+  (see *Arena-native presets*).
 - **Defaults**: the source is a harbour approach at dusk: 24 rpm, 2 degrees,
   2 us on a 24 km scope, 0 dB, STC 2.6, seed 11 (a bay open to the north,
   chosen by looking at seeds 1-12), 7 contacts, persistence 1.6 s (so the
@@ -541,12 +561,126 @@ reserved-word list; an option reads back 0..1 whatever its count (the sweep
 sets options by element index); unique names, as Arena addresses them
 (lower case, no spaces).
 
+### Resolume's habits, found for v0.3.1
+
+Found in the fleet sweep of 2026-11-29. Each was a real defect, and each has a
+check that fails on v0.3.0's code.
+
+**An audio follower snapped when no time had passed.** Resolume draws each
+instant two or more times (output, preview, thumbnails) with SetTime repeating
+the same time, so every other call has dt 0. The analyser copied into
+`Audio.cpp` treated dt 0 as "snap to the target": on every repeat the peak
+dropped to the level, the adaptive flux floor to the repeat's zero flux and the
+latched kick to nothing, so under Resolume almost any small rise fired an onset
+at full strength (a strobe spoke and, in the source, a new contact). The
+antenna, the phosphor, the contacts and the swarm were already on elapsed host
+time and held still; only the audio moved. **An audio follower must not snap
+when no time has passed**: `coefficient()` is now 0 at dt 0, and 1 only on the
+first frame after a reset (the cold start the priming relies on). `--redraw`
+draws every frame once and three times at one host time (2 s of `--music`,
+Audio Strobe 0.8, Audio Contacts 1, three sprites at Stability 0.3, Land 0),
+both plugins, both rasters, and requires the same onsets, the same contacts and
+the same phosphor and output to the bit: under the old rule 8 onsets against 22,
+and 826,339 (source) and 637,497 (Over) of 8,388,608 phosphor floats different.
+Its negative control is the old rule as a switch, `SetSnapWithoutTimeForTest`
+(on `Analyser`, through `RadarPlugin::SetAudioSnapWithoutTimeForTest`,
+`Perturb::redrawSnap`); the mutant turns `return snap ? 1.0f : 0.0f;` into
+`1.0f`. verify.sh's **Repeat draws** step is the same claim on the 8-bit
+stream a video is cut from: 300 frames of each plugin at 160x90 under `--music`,
+Audio Strobe 0.8 and six sprites (and the source's Audio Contacts), drawn
+`--repeat 3` against once, compared with `cmp`: all 17,280,000 bytes the same
+(v0.3.0: 1,090,811 and 2,483,346 differed).
+
+**Alpha, both ways.** Resolume reads a SOURCE's output as straight alpha, and
+hands an EFFECT premultiplied pictures and takes premultiplied ones back. The
+source wrote the tube's colour times `inside`, with alpha `inside`
+(premultiplied), so the host
+multiplied the rim's antialiased edge by its coverage twice: a thin dark ring
+round the scope over other content (2,196 rim pixels at 1280x720). It now writes
+the tube's colour wherever `inside > 0`, and (0, 0, 0, 0) outside. The Over's
+`surfaceAt()` took `max( r, g, b ) * a` of a premultiplied texel, alpha squared,
+so a half-transparent edge reflected a quarter; it now takes the brightest
+channel alone. `--alpha` (GPU and software): the source inscribed on a quiet
+scope, every rim pixel (0 < alpha < 1) exactly the centre's colour and every
+transparent pixel colourless; the Over on white at alpha 0.5 against grey 0.5
+opaque, the same phosphor (v0.3.0: 598,106 of 8,388,608 floats off), a
+transparent clip lighting nothing, and at Mix 0.5 no channel over its alpha. The
+GLSL mutant `inside > 0.0` -> `inside > 1.0` (the rim loses its colour) is
+caught by it. The demo now blends the source's straight output onto its
+premultiplied canvas (`blendFuncSeparate( SRC_ALPHA, ZERO, ONE, ZERO )`), and
+`demo/shaders.js` is regenerated.
+
+**The first GL guard handed back zeroes, and only for the draw.**
+`ScopedGLState` (vectrix's, after resolume-scopes) wrapped ProcessOpenGL alone,
+and `ffglex::Scoped*` reset to 0 on exit rather than to what was bound: each
+draw handed the host back program 0 and units 0-3 empty, and left its
+framebuffer bound as the READ framebuffer too. InitGL, unguarded, built the
+quad through an ffglex VAO and VBO binding and left the host's vertex array and
+array buffer at 0. Worst, the fade and carry uploads ran under the host's
+unpack state, so with a pixel-unpack buffer bound their pointer became an offset
+into it and **every frame failed**. **`HostGLState` (`GLState.h`, the fleet's)
+now wraps InitGL, ProcessOpenGL and DeInitGL**: saved on entry, put back on
+every return, the early failures included; for the passes, blend, depth,
+scissor and cull off, unit 0 active, no pixel pack or unpack buffer, the pixel
+store at its defaults. `uploadSpriteMask()` no longer saves and restores the
+unpack state itself. `--state`, rewritten: `DirtyHost` binds a program, a
+vertex array, an array buffer, ten textures (unit 5 active), a read
+framebuffer, small pack and unpack buffers, odd pack and unpack layouts,
+blending, a 16x16 scissor, culling of both faces and the depth test before each
+of InitGL, three ProcessOpenGL and DeInitGL, and `GLSnapshot` must read the
+same after each; 30 frames under that host must draw what a clean host draws
+(v0.3.0: all 30 failed); and DeInitGL must leave nothing alive.
+
+**The beam table leaked.** DeInitGL destroyed the phosphor, scratch and reflect
+buffers but not `kernel`, the beam pattern's PassBuffer: a texture and a
+framebuffer per instance per unload. Its cache (`kernelHalfBeam`,
+`kernelSidelobes`) survived too, so a later InitGL in another context would
+have sampled a name that is not its table, never redrawn because the beam had
+not changed. DeInitGL now destroys it and resets the cache. `--state`'s third
+part scans names 1-4095 by kind (texture, framebuffer, buffer, vertex array,
+program, shader, renderbuffer) before InitGL and after DeInitGL, with sprites
+on, and requires nothing new alive.
+
+**The log folder was made by a shell.** `createDirectories` ran
+`std::system( "mkdir -p '...'" )` from InitGL: a fork inside the host on the
+render thread, and a quote in the path ended the shell's quoting, so no folder
+and no log. It is now mkdir(2), a component at a time (EEXIST is fine).
+`--diag`: 40 constructions alternating the two plugins under `RADAR_LOG_DIR`
+set to `<scratch>/a user's logs/radar diag`, the first 23-61 µs (bound 1 ms) and
+the folder made by none of them; then one InitGL makes it and the log says the
+plugin loaded. **`--diag` must be the first log opened in its process** (the log
+opens once per process; the check refuses if `diag::logPath()` is already
+set), so verify.sh runs it on its own. Outside Resolume the constructor touches
+no disk. Inside Arena or Avenue the first one calls `installBundled` (the
+presets), whose logger `presetLog` calls `diag::init` itself so the line is not
+lost: there, once per process, the constructor does write.
+
+**Apple's software renderer isn't bit-repeatable between two instances under
+load.** Two rigs drawing the same thing once differed in 1,706 phosphor floats,
+and on the next run in none. So compare across instances on the GPU, or allow
+1e-5: `--state`'s picture and `--alpha`'s Over half are exact on the GPU and
+allow 1e-5 there (`g_software`), and `--redraw`, a claim about the CPU's time
+stepping compared to the bit, runs on the GPU only. `--sprite-repeat` still
+compares two instances' output to the bit on the software renderer and has
+passed every run; if it ever fails by a handful of floats there alone, this is
+the first suspect, not the swarm.
+
+**Under `--repeat N`, a check that reads per-draw state must read the frame's
+first draw.** `Rig::Render` draws each frame N times at one SetTime, so
+`plugin.LastDt()` after the frame is a repeat's 0, not the frame's step.
+`--clock` reads `rig.frameDt` (the first draw's) and `rig.repeatDt` (the
+largest on the repeats) and requires the repeats' to be exactly 0, which only
+bites under `--repeat N`.
+
 ## Would this hold on another rasteriser, at another raster?
 
 Every numeric check, where its tolerance comes from, and the raster. Every
 check runs at 1280x720 and at 320x180 on this Mac's GPU, and at 320x180 on
-Apple's software renderer (`verify.sh`). CI runs only `--offline` and glslc:
-a macOS runner has no accelerated GL.
+Apple's software renderer (`verify.sh`), except `--redraw` and `--diag`, which
+run on the GPU only. CI runs only `--offline` and glslc: a macOS runner has no
+accelerated GL. None of v0.3.1's checks (`--redraw`, `--alpha`, `--diag`, the
+rewritten `--state`, verify.sh's Repeat draws and Arena presets steps) runs in
+CI; `.github/workflows/ci.yml` is unchanged.
 
 | check | bound | why that number | raster / rasteriser |
 | --- | --- | --- | --- |
@@ -569,7 +703,16 @@ a macOS runner has no accelerated GL.
 | `--resize` picture | 3 ulp | one frame's fade: a stored value times a double exp rounded to float, each side | the same |
 | `--clock` antenna | 1e-6 bins | a double ulp at 4.99e8 ms is 6e-8 ms: a dt good to 1e-10 s, 600 frames of it to 6e-8 bins | raster-free |
 | `--clock` dt | 1e-9 s | the same ulp | raster-free |
-| `--state`, `--names`, `--cues` | exact | GL state; the 16-byte field; the cue law | raster-free |
+| `--clock` repeat dt (v0.3.1) | exactly 0 | a repeat draw is the same SetTime: no elapsed time; the frame's step is read off its FIRST draw | raster-free; bites only under `--repeat N` |
+| `--state` GL state (rewritten for v0.3.1) | exact | every item `GLSnapshot` reads (viewport, program, vertex array, array buffer, ten units and the active one, draw and read framebuffers, pack and unpack buffers and layouts, blend and its functions, scissor, cull, depth, clear colour) as `DirtyHost` set it, after InitGL, three ProcessOpenGL and DeInitGL | raster-free (320x180) |
+| `--state` picture (v0.3.1) | bit-exact on the GPU; 1e-5 on the software renderer | 30 frames under the dirty host against 30 under a clean one: the same operations, but two instances, which the software renderer does not repeat to the last bit under load (see the traps) | 320x180, both rasterisers |
+| `--state` leaks (v0.3.1) | none | GL names 1-4095 by kind, before InitGL and after DeInitGL | raster-free |
+| `--names`, `--cues` | exact | the 16-byte field; the cue law | raster-free |
+| `--redraw` (v0.3.1) | bit-exact: onsets, contacts, every phosphor and output float | three draws at one SetTime against one: no draw with dt 0 moves anything, so the same operations on the same values | both rasters, the GPU only: compared across two instances, which the software renderer cannot repeat |
+| `--alpha`, source (v0.3.1) | exact | every pixel with 0 < alpha < 1 the centre's colour, and every alpha-0 pixel (0, 0, 0): one constant tube colour, selected, no arithmetic | both rasters, both rasterisers |
+| `--alpha`, Over (v0.3.1) | phosphor bit-exact on the GPU, 1e-5 on the software renderer; output channel <= alpha + 1e-6 | white at 0.5 and grey 0.5 opaque are the same premultiplied texel, so the same reflectivity; two instances (as `--state`); alpha applied twice is a factor of about six here | both rasters, both rasterisers |
+| `--diag` (v0.3.1) | the first constructor < 1 ms; no folder; the log exists and says it loaded | a fork and exec is several ms, the parameter table µs (measured 23-61 µs) | GPU only; must be the process's first log |
+| Repeat draws (verify.sh, v0.3.1) | byte for byte | 300 frames of each plugin's 8-bit stream, `--repeat 3` against once, `cmp` | 160x90, the GPU |
 | `--sprite-threshold` | 1.5 range bins + the texture's own reconstruction error (0.04-0.16 bins, computed) | half a bin per edge (the edge is sampled at bin centres, and the 2-tap pulse average is a one-bin ramp), a quarter for the 0.5-degree beam averaging neighbouring columns' shorter chords; the bilinear cone's crossing from the harness's own model of the texture | raster-free (the phosphor) |
 | `--sprites` size, growth | 1 px on the screen; 1.5 bins on the phosphor | the bilinear read's tent and the pixel grid's phase, at both edges; as above | both rasters |
 | `--sprites` orientation | 5 degrees; the offset 25% of a quarter size | the centroid of a sprite at least 18 px across on the pixel grid (worst seen 1.3 deg, 7%) | both rasters, both rasterisers |
@@ -600,8 +743,11 @@ because the day someone makes a buffer raster-sized it will catch it.
 
 `ratest --negative` sets one wrong MODEL at a time -- a test hook in the plugin,
 so the shipped shader computes the wrong thing -- and requires the check to
-fail. All 32 are detected (11 since v0.1.0, 9 for the sprites, 8 for the
-controls added since v0.2.0, 4 for the three rules review found):
+fail. All 33 are detected (11 since v0.1.0, 9 for the sprites, 8 for the
+controls added since v0.2.0, 4 for the three rules review found, 1 for
+v0.3.1's repeat draws). v0.3.1's other checks (`--alpha`, `--diag`, the
+rewritten `--state`) have no switch of their own: each was shown failing on
+v0.3.0's code, and `--alpha` has a mutant.
 
 | check | the wrong model |
 | --- | --- |
@@ -637,6 +783,7 @@ controls added since v0.2.0, 4 for the three rules review found):
 | `--sprite-arrivals` | the same |
 | `--sprite-path` | the weave read live from Stability every frame (v0.2.0's and the first build's rule) |
 | `--sprite-path` | each rise's latecomers stratified on their own (the first build's rule) |
+| `--redraw` | the audio analyser snaps on a draw with no time in it, a whole release per repeat (v0.3.0's rule; `SetSnapWithoutTimeForTest`) |
 
 ### The recorded mutation
 
@@ -659,8 +806,11 @@ latecomers' window over a crossing (`kArrivalShare = 0.85` -> `1.85`,
 `--sprite-arrivals`), Head In mirrored (`-std::sin` -> `+std::sin`, `--sprites`)
 and the picture's colour all blue channel (`p[ c ]` -> `p[ 2 ]`, `--sprite-file`).
 After review, one more: the ones on at once past the first stretch of their track
-(`length - kArrivalShare` -> `length + kArrivalShare`, `--sprite-path`). Eleven of
-eleven.
+(`length - kArrivalShare` -> `length + kArrivalShare`, `--sprite-path`). For v0.3.1,
+two more, and `Audio.cpp` joins the list: a draw with no time in it snapping the
+analyser (`return snap ? 1.0f : 0.0f;` -> `1.0f`, C++, `--redraw`) and the source's
+rim losing its colour (`inside > 0.0` -> `inside > 1.0` in the composite, GLSL,
+`--alpha`). Thirteen of thirteen: five GLSL, eight C++.
 
 ## Shape of the code
 
@@ -672,7 +822,13 @@ eleven.
     source/Shaders.*       kCommon (sine, cosine, bearingOf, beam, PCG) + kernel, map, reflect, paint, composite
     source/Radar.*         the plugin: parameters, clock, audio, per-column timing, passes
     source/SourcePlugin.cpp, EffectPlugin.cpp   the two registrations
-    source/Audio.*         the primed analyser
+    source/Audio.*         the primed analyser; a frame with no time in it moves nothing (v0.3.1)
+    source/GLState.h       HostGLState (v0.3.1): the host's GL state saved and put back round InitGL,
+                           ProcessOpenGL and DeInitGL; the unit helpers
+    source/Diag.*          the log file; the folder by mkdir(2), never a shell (v0.3.1)
+    source/ArenaPresets.*  the fleet kit's preset installer, vendored (v0.3.1): edit the master
+    cmake/ArenaPresets.cmake   compiles presets/arena/**.xml in, ledger RA01 (vendored likewise)
+    presets/arena.json     the eleven Arena presets, by hand; arena/ is the built XML, arena-schema.json the harvest
     tools/ratest/          the harness
     tools/fixtures/        sprite fixtures (alien.png/.jpg, panda.png, broken.png) and make_fixtures.py
     external/stb/          stb_image v2.30, the fleet's copy (shunt, flipbook, gridiron, polyhedral)
@@ -689,12 +845,38 @@ renderer at 320x180; both bundles universal; oxbow probe reads `SW Radar` /
 picture (65 since the sprites, 71 since Path, Start With and Sprite Colour,
 all of them live).
 
+Added for v0.3.1 (2026-11-29, same machine), `tools/verify.sh` all green against a
+fresh universal build, the oxbow step included:
+
+- **Repeat draws.** `--redraw`: three draws an instant are one, to the bit, both
+  plugins, both rasters (v0.3.0: 22 onsets against 8). The Repeat draws step: 5 s of
+  each plugin's 8-bit stream, all 17,280,000 bytes the same.
+- **Alpha.** `--alpha` on the GPU at both rasters and on the software renderer: the
+  source straight, the Over premultiplied in and out.
+- **GL state.** `--state`: every item handed back from InitGL, three draws and
+  DeInitGL under a dirty host, both plugins; 30 frames under it the same picture as a
+  clean host's (v0.3.0: 30 of 30 failed); nothing alive after DeInitGL.
+- **Log.** `--diag`: the first constructor 23-61 µs, no folder; the first InitGL
+  makes it through a quote and a space.
+- **Negative controls** 33 of 33 detected; **mutants** 13 of 13 caught; the sweep 71
+  controls, none dead.
+- **Arena presets.** verify.sh's "Arena presets" step: the compiled-in XML is what
+  `presets/arena.json` says.
+- **In Arena 7.29 on macOS**, through its REST API: both plugins loaded, all eleven
+  presets listed and each recalled exactly (`arena_presets.py check`), and each drawn
+  there as a still on a test picture (`arena_presets.py shots`). None was checked
+  moving.
+
 Assumed, or not done:
 
-- **Never loaded into Resolume on macOS.** Unknown there: how the 29 and 26
-  parameters present, the clock unit, the FFT bins, whether events arrive as 1 then 0.
-- **Windows, in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, no sound
-  device, 2026-09-25): the DLLs release.yml built from f50bacb (the registered tree)
+- **In Resolume on macOS, only driven through REST** (v0.3.1's presets, above). Unknown
+  there still: how the parameters present in the inspector, the clock unit over a
+  session, the FFT bins, whether events arrive as 1 then 0. The repeat-draw follower,
+  the alpha rules, `HostGLState` and the leak are proven by the harness against what
+  Arena does, not watched in Arena.
+- **Windows, v0.1.0, in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, no sound
+  device, 2026-09-25; v0.2.0's and v0.3.0's gates are in the two Sprites sections above;
+  v0.3.1 on Windows: WINDOWS_PENDING): the DLLs release.yml built from f50bacb (the registered tree)
   load from Extra Effects, register as `SW Radar` / `RA01` / source and `SW Radar
   Over` / `RA02` / effect, all 29 + 27 host controls match the declaration
   (`plugin-bench/arena/expect/radar.json`, seeded by `seed_expect.py` and annotated:
@@ -765,6 +947,61 @@ Assumed, or not done:
   injects an inline `/cdn-cgi/challenge-platform` script and the page's
   `script-src 'self'` CSP blocks it, as on every `*-demo` host (fleet-wide,
   recorded in the demo brief's sweep). Locally there are no errors.
+- **v0.3.1 on the page.** The composite's change is spliced in (`demo/shaders.js`
+  regenerated), and the source's straight output is blended onto the page's
+  premultiplied canvas as the host does (`blendFuncSeparate( SRC_ALPHA, ZERO, ONE,
+  ZERO )` round the source's composite draw only; the Over writes premultiplied and
+  goes in as it is); the page's notes say so. The kit's clip is premultiplied, so the
+  Over now reads it as Resolume's would arrive. The audio fix cannot arise (no audio
+  on the page), and the Arena presets are Resolume's menu, not a control: not ported.
+  The page's last note says the plugin has been in Arena only for automated checks
+  (Windows, and macOS since v0.3.1), never in a show.
+
+## Arena-native presets (v0.3.1)
+
+Eleven presets in Resolume's own preset menu, written by the fleet kit
+(`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`), all Arena-only.
+SW Radar (`presets/arena/Sources/SW Radar/`): Long-Range Search (6 rpm, 120 km, 12 µs,
+15 s afterglow), Green Harbour (about 12.7 km, 0.25 µs, 1 degree, 30 rpm, Green),
+Storm Cells (Land 0, Rain 1, +10 dB, P19), Busy Strait (60 rpm, 16 contacts, 0.6 s),
+Ghost Trails (20 s afterglow, heading line off) and Old Wide Beam (10 degrees,
+Sidelobes 1, 8 µs, Green); every one keeps STC 2.6. SW Radar Over
+(`presets/arena/Video Effects/SW Radar Over/`): Clean Echo (0.7 degrees, 0.1 µs,
+Sidelobes 0, Clutter 0), Green Tube (Green, rings, marks, heading line), Amber Ghost
+(P19, 15 s, 8 rpm, Threshold 0.3), Smeared Return (10 degrees, Sidelobes 1, 8 µs) and
+Fast Scan (90 rpm, 0.3 s); every one keeps the Over's 24 km, +8 dB and STC 4. One
+ledger for both plugins, keyed `RA01` (`arena_presets_embed(radar_core … RA01)`).
+
+- **There is no Preset control, so every preset is Arena-only and
+  `presets/arena.json` is written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake` compiles that in,
+  so commit both: the build needs nothing but CMake. verify.sh's "Arena presets" step
+  runs the kit's `build . --check` and fails if the XML is stale; it is skipped
+  loudly when the kit is missing (`ARENA_PRESETS_KIT` overrides the path).
+- **Choices are written by option NAME** ("P7", "P19", "Green"), looked up in
+  `presets/arena-schema.json`'s stored values, never by position. Contacts is an
+  integer (3 to 16 here), Heading Line a boolean.
+- **`keep` (no preset touches them):** in both, Direction, Audio (the FFT source
+  picker), Audio Strobe, Scope Size and the whole Sprites group (Sprite File, Sprite
+  Threshold, Sprite Count, Sprite Size, Sprite Speed, Speed Spread, Stability,
+  Orientation, Hue, Saturation, Grow On Approach, Path, Start With, Sprite Colour: tied
+  to the user's own picture file); the source also keeps Seed (which coastline) and
+  Audio Contacts; the Over also keeps Mix and Arena's Opacity. The About block is
+  text and buttons: never carried.
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads the
+  control list into `presets/arena-schema.json` (redo it when a control changes);
+  `check` and `shots` need Arena restarted on the new build, because it reads the
+  preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process, only
+  inside Arena or Avenue (so there the first constructor does touch the disk; its
+  logger `presetLog` opens the log first). It replaces only a preset it wrote and the
+  user hasn't edited, and never deletes one, so a renamed or dropped preset stays on
+  users' disks: keep the names stable. `STOATWORKS_ARENA_PRESETS=off` stops it.
+  `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by the
+  kit's `sync.sh`: fix the master, never here.
+- In Arena 7.29 on macOS all eleven were listed, recalled exactly and drawn as stills
+  on a test picture, never watched moving.
 
 ## Design questions settled at release (2026-09-25)
 

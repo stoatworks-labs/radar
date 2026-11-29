@@ -44,14 +44,32 @@ Read `AGENTS.md` before touching the sweep (`Sweep.h`), the per-column timing in
 - Everything: `tools/verify.sh` (~7 min: reserved words, no unbounded trig in the
   GLSL, glslc, fresh universal build, both bundles through
   lipo/plist/codesign/oxbow probe+selftest, every check at 1280x720 and 320x180,
-  the same checks on Apple's software renderer at 320x180, the offline set, the
-  `--pipe` contract, the negative controls, the mutants, the sweep, the bench)
+  the same checks on Apple's software renderer at 320x180 (not `--redraw` or
+  `--diag`), the Repeat draws step (each plugin's 8-bit stream drawn once and
+  three times an instant, byte for byte), the offline set, the `--pipe` contract,
+  the negative controls, the mutants, the sweep, the Arena presets, the bench)
 - **The radar**: `--arc` (beamwidth), `--pulse` (c tau / 2), `--r4` (R^-4 and
   STC), `--over-check` (the clip's polar mapping).
 - **The sweep and the phosphor**: `--sweep` (every bin once a rotation, any
   frame rate), `--persist` (the two-term decay, the repaint), `--resize`,
   `--clock` (Resolume's 499 million ms).
 - **The plugin**: `--prime`, `--state`; no GL: `--sweep-law`, `--cues`, `--names`.
+  `--state` (rewritten for v0.3.1) dirties the host before InitGL, three
+  ProcessOpenGL and DeInitGL (program, VAO, array buffer, ten texture units, read
+  framebuffer, pixel pack/unpack buffers and layouts, blend, scissor, cull, depth)
+  and requires every item back; 30 frames under that host = a clean host's
+  picture (exact on the GPU, 1e-5 on the software renderer); and a GL-name scan
+  finds nothing alive after DeInitGL.
+- **Resolume's habits (v0.3.1)**: `--redraw` (every frame drawn three times at one
+  host time = drawn once, to the bit: onsets, contacts, phosphor, output; both
+  plugins, both rasters; GPU only), `--alpha` (the source writes straight alpha, the
+  Over reads and writes premultiplied; GPU and software), `--diag` (40 constructions
+  in microseconds and no log folder; the first InitGL makes it through a path with a
+  quote; GPU; **must be the first log opened in its process**, so run it on its own).
+- `--repeat N` (any mode or check) draws every frame N times at one SetTime, as
+  Resolume does; `--music` is the beat under a busy mix (every bin moving every
+  frame). Under `--repeat`, read per-draw state off the frame's FIRST draw
+  (`rig.frameDt`): `--clock` does, and requires every repeat's dt to be exactly 0.
 - **The sprites** (radar#5): `--sprite-file` (alpha / brightest channel, the blip
   for a bad, missing or truncated file, a non-ASCII path), `--sprite-threshold`,
   `--sprites` (count, size, orientation, growth off the painted picture),
@@ -65,9 +83,13 @@ Read `AGENTS.md` before touching the sweep (`Sweep.h`), the per-column timing in
   Fixtures in `tools/fixtures/` (`make_fixtures.py` draws them).
 - One raster only: add `--size WxH`. The software renderer:
   `RATEST_RENDERER=software ./build/ratest --arc --size 320x180`.
-- **The checks can fail**: `--negative` (32 wrong models), `tools/mutate.sh`
-  (one character of GLSL, of Sweep.h, Swarm, Radar.cpp and SpriteImage: 11 mutants).
-- What CI runs: `--offline` and `tools/glslc.sh`.
+- **The checks can fail**: `--negative` (33 wrong models; v0.3.1's is the analyser
+  snapping on dt 0, `SetSnapWithoutTimeForTest`), `tools/mutate.sh` (one character
+  of GLSL, of Sweep.h, Swarm, Radar.cpp, SpriteImage and Audio.cpp: 13 mutants,
+  five GLSL and eight C++).
+- What CI runs: `--offline` and `tools/glslc.sh`. None of v0.3.1's checks
+  (`--redraw`, `--alpha`, `--diag`, the rewritten `--state`, Repeat draws, Arena
+  presets) runs in CI; only verify.sh runs them.
 - No dead controls: `python3 tools/sweep.py` (71 parameters over both plugins; the
   sprite controls are swept with ten sprites on, Orientation, Sprite File and Sprite Colour
   with `tools/fixtures/alien.png`; Path and Start With from the first frame).
@@ -111,8 +133,52 @@ Read `AGENTS.md` before touching the sweep (`Sweep.h`), the per-column timing in
 - Randomness is PCG integer hashing on both sides, never `fract(sin(...))`.
 - `radar_core` is an OBJECT library: the registrations are file-scope
   constructors nothing references.
-- Public at `github.com/stoatworks-labs/radar`, released v0.1.0 on 2026-09-25 and v0.2.0
-  (the sprites, radar#5) on 2026-10-15, registered on the website.
+- **Repeat draws (v0.3.1):** Resolume draws every instant 2+ times at one SetTime.
+  Everything runs on elapsed host time, so a dt-0 draw must move nothing; **an audio
+  follower must not snap when no time has passed** (`coefficient()` in `Audio.cpp`
+  is 0 at dt 0, 1 only on the first frame after a reset). The copied analyser
+  snapped, so Audio Strobe and Audio Contacts fired on nearly every small rise.
+- **Alpha (v0.3.1):** Resolume reads a SOURCE's output as straight alpha (the
+  composite writes the tube's colour wherever `inside > 0`, (0,0,0,0) outside) and
+  hands an EFFECT premultiplied input (`surfaceAt()` takes the brightest channel,
+  which already carries alpha: never `* c.a` again). The Over writes premultiplied.
+- **`HostGLState` (`GLState.h`)** wraps InitGL, ProcessOpenGL and DeInitGL in both
+  plugins: the host's state saved on entry and put back on every return; blend,
+  depth, scissor, cull off and no pixel buffer bound for the passes. **A host's bound
+  pixel-unpack buffer made every frame fail** under the old `ScopedGLState`.
+- **DeInitGL destroys everything**, the beam `kernel` included (v0.3.0 leaked its
+  texture and framebuffer per instance) and resets the kernel cache.
+- **Apple's software renderer isn't bit-repeatable between two instances under
+  load** (once 1,706 phosphor floats differed, later 0): compare across instances
+  on the GPU, or allow 1e-5 there.
+- Public at `github.com/stoatworks-labs/radar`, released v0.1.0 on 2026-09-25, v0.2.0
+  (the sprites, radar#5) on 2026-10-15 and v0.3.0 (Path, Start With, Head In, Sprite
+  Colour) on 2026-10-16, registered on the website. v0.3.1 next (the Arena presets
+  and the host fixes).
+
+## Arena presets
+- Six for SW Radar (`presets/arena/Sources/SW Radar/`): Long-Range Search, Green
+  Harbour, Storm Cells, Busy Strait, Ghost Trails, Old Wide Beam. Five for SW Radar
+  Over (`presets/arena/Video Effects/SW Radar Over/`): Clean Echo, Green Tube, Amber
+  Ghost, Smeared Return, Fast Scan. All Arena-only (no Preset control). One ledger,
+  `RA01` (`arena_presets_embed(radar_core … RA01)`).
+- **`presets/arena.json` is hand-written.** Edit it, then
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`
+  for `presets/arena/**.xml`, compiled in by `cmake/ArenaPresets.cmake`. Commit both:
+  the build only embeds the XML. Choices are by option NAME, looked up in
+  `presets/arena-schema.json`. verify.sh's "Arena presets" step runs the kit's
+  `build . --check` (`ARENA_PRESETS_KIT` overrides the path; skipped loudly without
+  the backend checkout).
+- `keep`, both: Direction, Audio, Audio Strobe, Scope Size and the Sprites group
+  (Sprite File … Sprite Colour); the source also Seed and Audio Contacts, the Over
+  also Mix and Opacity. The About block is never carried.
+- `presets/arena-schema.json` is `arena_presets.py harvest <worktree>` against a
+  running Arena; redo it when a control changes. `check` and `shots` need Arena
+  restarted on the new build.
+- `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by the
+  kit's `sync.sh`; edit the master. The constructor calls `installBundled`, which
+  writes only inside Arena/Avenue, once per process, and never deletes: keep preset
+  names stable once shipped.
 
 ## Browser demo
 - `demo/` is the page at https://radar-demo.stoatworks-labs.com (Cloudflare
@@ -125,14 +191,20 @@ Read `AGENTS.md` before touching the sweep (`Sweep.h`), the per-column timing in
 - The CPU half in `demo/plugin.js` (Controls, Sweep, the per-column timing,
   World, Swarm, the sprite mask) is a hand port nobody checks but a reader:
   change it with the C++. `demo/sprites/` holds copies of the two fixtures.
+- The page blends the source's straight output onto its premultiplied canvas
+  (`blendFuncSeparate( SRC_ALPHA, ZERO, ONE, ZERO )` round the source's composite
+  draw), as the host does; the Over goes in as it is.
 - `demo/vendor/` is the shared kit: never edit it, re-vendor with
   `stoatworks-backend/resolume-demo/sync.sh`.
 
 ## Not done yet
-- Never loaded into Resolume on macOS (oxbow selftest only). On Windows: the fleet's
-  Arena gate (see AGENTS.md), at v0.3.0, sprites and Transit included. No OpenFX port.
-- **Path, Start With, Head In and Sprite Colour (v0.3.0)** have been in Arena on Windows only (the
-  gate, 17/17 on 3943847, and by hand), never on macOS.
+- **In Resolume on macOS, only driven through REST**: v0.3.1 loaded in Arena 7.29, all
+  eleven presets listed and recalled exactly (`arena_presets.py check`) and drawn as
+  stills (`shots`), never checked moving; otherwise oxbow selftest only. On Windows:
+  the fleet's Arena gate (see AGENTS.md), at v0.3.0, sprites and Transit included;
+  v0.3.1 on Windows: WINDOWS_PENDING. No OpenFX port.
+- **Path, Start With, Head In and Sprite Colour (v0.3.0)** have been driven in Arena on Windows only
+  (the gate, 17/17 on 3943847, and by hand), never on macOS (the presets leave the Sprites group alone).
 - plugin-bench's `arena/expect/radar.json` carries the v0.3.0 rows (034d808); the gate can't see
   Path or Start With change on a running layer (they act only as sprites start), so they read
   inconclusive, as noted in their rows.
@@ -147,6 +219,10 @@ Read `AGENTS.md` before touching the sweep (`Sweep.h`), the per-column timing in
 
 `source/Diag.{h,cpp}` is a log file only, with no crash handler (this runs
 inside Resolume). It records which shader failed to compile and the GL
-vendor/renderer.
+vendor/renderer. InitGL opens it (`diag::init`); the folder is made by mkdir(2),
+never a shell (v0.3.1: `std::system( "mkdir -p" )` broke on a quote in the path).
+Inside Arena/Avenue the first constructor's preset installer may open it first
+(`presetLog` calls `diag::init`). `RADAR_LOG_DIR` overrides the folder (`--diag`
+uses it).
 
     ~/Library/Logs/radar/radar.YYYY-MM-DD.log
