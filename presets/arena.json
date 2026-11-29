@@ -1,0 +1,301 @@
+{
+  "SW Radar": {
+    "kind": "source",
+    "uid": "RA01",
+    "keep": [
+      "Direction",
+      "Seed",
+      "Audio",
+      "Audio Strobe",
+      "Audio Contacts",
+      "Scope Size",
+      "Sprite File",
+      "Sprite Threshold",
+      "Sprite Count",
+      "Sprite Size",
+      "Sprite Speed",
+      "Speed Spread",
+      "Stability",
+      "Orientation",
+      "Hue",
+      "Saturation",
+      "Grow On Approach",
+      "Path",
+      "Start With",
+      "Sprite Colour"
+    ],
+    "presets": [
+      {
+        "name": "Long-Range Search",
+        "params": {
+          "RPM": 0.374,
+          "Beamwidth": 0.279,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.915,
+          "Range": 0.915,
+          "Gain": 0.45,
+          "STC": 0.65,
+          "Clutter": 0.2,
+          "Noise": 0.35,
+          "Contacts": 12,
+          "Rain": 0.3,
+          "Land": 0.5,
+          "Persistence": 0.878,
+          "Flash": 0.25,
+          "Phosphor": "P7",
+          "Rings": 0.3,
+          "Bearing Marks": 0.5,
+          "Heading Line": true
+        }
+      },
+      {
+        "name": "Green Harbour",
+        "params": {
+          "RPM": 0.71,
+          "Beamwidth": 0.188,
+          "Sidelobes": 0.2,
+          "Pulse Length": 0.269,
+          "Range": 0.54,
+          "Gain": 0.375,
+          "STC": 0.65,
+          "Clutter": 0.3,
+          "Noise": 0.15,
+          "Contacts": 9,
+          "Rain": 0.1,
+          "Land": 0.8,
+          "Persistence": 0.564,
+          "Flash": 0.375,
+          "Phosphor": "Green",
+          "Rings": 0.45,
+          "Bearing Marks": 0.6,
+          "Heading Line": true
+        }
+      },
+      {
+        "name": "Storm Cells",
+        "params": {
+          "RPM": 0.566,
+          "Beamwidth": 0.376,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.731,
+          "Range": 0.762,
+          "Gain": 0.5,
+          "STC": 0.65,
+          "Clutter": 0.3,
+          "Noise": 0.35,
+          "Contacts": 3,
+          "Rain": 1,
+          "Land": 0,
+          "Persistence": 0.647,
+          "Flash": 0.25,
+          "Phosphor": "P19",
+          "Rings": 0.35,
+          "Bearing Marks": 0.5,
+          "Heading Line": true
+        }
+      },
+      {
+        "name": "Busy Strait",
+        "params": {
+          "RPM": 0.855,
+          "Beamwidth": 0.486,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.5,
+          "Range": 0.578,
+          "Gain": 0.425,
+          "STC": 0.65,
+          "Clutter": 0.4,
+          "Noise": 0.3,
+          "Contacts": 16,
+          "Rain": 0.2,
+          "Land": 0.6,
+          "Persistence": 0.314,
+          "Flash": 0.75,
+          "Phosphor": "P7",
+          "Rings": 0.5,
+          "Bearing Marks": 0.5,
+          "Heading Line": true
+        }
+      },
+      {
+        "name": "Ghost Trails",
+        "params": {
+          "RPM": 0.626,
+          "Beamwidth": 0.279,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.616,
+          "Range": 0.646,
+          "Gain": 0.375,
+          "STC": 0.65,
+          "Clutter": 0.15,
+          "Noise": 0.15,
+          "Contacts": 12,
+          "Rain": 0.1,
+          "Land": 0.3,
+          "Persistence": 0.929,
+          "Flash": 0.125,
+          "Phosphor": "P19",
+          "Rings": 0.2,
+          "Bearing Marks": 0.3,
+          "Heading Line": false
+        }
+      },
+      {
+        "name": "Old Wide Beam",
+        "params": {
+          "RPM": 0.664,
+          "Beamwidth": 0.812,
+          "Sidelobes": 1,
+          "Pulse Length": 0.847,
+          "Range": 0.646,
+          "Gain": 0.5,
+          "STC": 0.65,
+          "Clutter": 0.7,
+          "Noise": 0.6,
+          "Contacts": 7,
+          "Rain": 0.4,
+          "Land": 0.7,
+          "Persistence": 0.647,
+          "Flash": 0.375,
+          "Phosphor": "Green",
+          "Rings": 0.35,
+          "Bearing Marks": 0.5,
+          "Heading Line": true
+        }
+      }
+    ]
+  },
+  "SW Radar Over": {
+    "kind": "effect",
+    "uid": "RA02",
+    "keep": [
+      "Direction",
+      "Audio",
+      "Audio Strobe",
+      "Scope Size",
+      "Mix",
+      "Opacity",
+      "Sprite File",
+      "Sprite Threshold",
+      "Sprite Count",
+      "Sprite Size",
+      "Sprite Speed",
+      "Speed Spread",
+      "Stability",
+      "Orientation",
+      "Hue",
+      "Saturation",
+      "Grow On Approach",
+      "Path",
+      "Start With",
+      "Sprite Colour"
+    ],
+    "presets": [
+      {
+        "name": "Clean Echo",
+        "params": {
+          "RPM": 0.71,
+          "Beamwidth": 0.091,
+          "Sidelobes": 0,
+          "Pulse Length": 0.116,
+          "Range": 0.646,
+          "Gain": 0.475,
+          "STC": 1,
+          "Clutter": 0,
+          "Noise": 0.05,
+          "Threshold": 0.2,
+          "Persistence": 0.486,
+          "Flash": 0.375,
+          "Phosphor": "P7",
+          "Rings": 0.35,
+          "Bearing Marks": 0.5,
+          "Heading Line": false
+        }
+      },
+      {
+        "name": "Green Tube",
+        "params": {
+          "RPM": 0.626,
+          "Beamwidth": 0.376,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.616,
+          "Range": 0.646,
+          "Gain": 0.475,
+          "STC": 1,
+          "Clutter": 0.3,
+          "Noise": 0.35,
+          "Threshold": 0.2,
+          "Persistence": 0.647,
+          "Flash": 0.375,
+          "Phosphor": "Green",
+          "Rings": 0.5,
+          "Bearing Marks": 0.7,
+          "Heading Line": true
+        }
+      },
+      {
+        "name": "Amber Ghost",
+        "params": {
+          "RPM": 0.434,
+          "Beamwidth": 0.376,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.616,
+          "Range": 0.646,
+          "Gain": 0.475,
+          "STC": 1,
+          "Clutter": 0.1,
+          "Noise": 0.15,
+          "Threshold": 0.3,
+          "Persistence": 0.878,
+          "Flash": 0.125,
+          "Phosphor": "P19",
+          "Rings": 0.2,
+          "Bearing Marks": 0.3,
+          "Heading Line": false
+        }
+      },
+      {
+        "name": "Smeared Return",
+        "params": {
+          "RPM": 0.664,
+          "Beamwidth": 0.812,
+          "Sidelobes": 1,
+          "Pulse Length": 0.847,
+          "Range": 0.646,
+          "Gain": 0.475,
+          "STC": 1,
+          "Clutter": 0.4,
+          "Noise": 0.5,
+          "Threshold": 0.2,
+          "Persistence": 0.564,
+          "Flash": 0.375,
+          "Phosphor": "P7",
+          "Rings": 0.35,
+          "Bearing Marks": 0.5,
+          "Heading Line": false
+        }
+      },
+      {
+        "name": "Fast Scan",
+        "params": {
+          "RPM": 0.94,
+          "Beamwidth": 0.486,
+          "Sidelobes": 0.35,
+          "Pulse Length": 0.5,
+          "Range": 0.646,
+          "Gain": 0.475,
+          "STC": 1,
+          "Clutter": 0.2,
+          "Noise": 0.3,
+          "Threshold": 0.2,
+          "Persistence": 0.193,
+          "Flash": 0.75,
+          "Phosphor": "P7",
+          "Rings": 0.35,
+          "Bearing Marks": 0.5,
+          "Heading Line": false
+        }
+      }
+    ]
+  }
+}

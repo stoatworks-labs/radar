@@ -1,5 +1,7 @@
 #include "Radar.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 #include "Shaders.h"
@@ -188,6 +190,18 @@ static_assert( PT_COUNT - PT_ABOUT_TEXT == stoatworks::about::kParamCount,
 static_assert( swarm::kStartAll == kMaxSprites, "Start With's top (and default) must be the swarm's \"all of them\"" );
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	radar::diag::init();
+	radar::diag::info( message );
+}
+} // namespace
+
 RadarPlugin::RadarPlugin( bool effect ) :
 	isEffect( effect ),
 	hostOrder( HostOrder( effect ) )
@@ -326,6 +340,10 @@ RadarPlugin::RadarPlugin( bool effect ) :
 		}
 		SetParamGroup( host, GroupOf( id ) );
 	}
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 RadarPlugin::~RadarPlugin() = default;
@@ -333,6 +351,9 @@ RadarPlugin::~RadarPlugin() = default;
 //---------------------------------------------------------------------------
 FFResult RadarPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//Building the quad binds a VAO and a VBO through ffglex, which reset both
+	//to 0 on exit: without this the host's own came back unbound.
+	HostGLState host;
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer="
 	            + glStringOrUnknown( GL_RENDERER ) + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -459,20 +480,8 @@ void RadarPlugin::updateSprite()
 
 void RadarPlugin::uploadSpriteMask()
 {
-	//The host's unpack state is its own: a bound unpack buffer would make this
-	//read from it, and a row length or skip would shear the picture.
-	GLint alignment = 4, rowLength = 0, skipRows = 0, skipPixels = 0, unpackBuffer = 0;
-	glGetIntegerv( GL_UNPACK_ALIGNMENT, &alignment );
-	glGetIntegerv( GL_UNPACK_ROW_LENGTH, &rowLength );
-	glGetIntegerv( GL_UNPACK_SKIP_ROWS, &skipRows );
-	glGetIntegerv( GL_UNPACK_SKIP_PIXELS, &skipPixels );
-	glGetIntegerv( GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer );
-	glBindBuffer( GL_PIXEL_UNPACK_BUFFER, 0 );
-	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
-	glPixelStorei( GL_UNPACK_ROW_LENGTH, 0 );
-	glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
-	glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
-
+	//Under ProcessOpenGL's HostGLState: no unpack buffer, rows packed from the
+	//first pixel (the host's own unpack state is put back when it returns).
 	glBindTexture( GL_TEXTURE_2D, spriteTexture );
 	glTexImage2D( GL_TEXTURE_2D, 0, GL_R32F, spriteMask.width, spriteMask.height, 0, GL_RED, GL_FLOAT, spriteMask.value.data() );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
@@ -480,12 +489,6 @@ void RadarPlugin::uploadSpriteMask()
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
 	glBindTexture( GL_TEXTURE_2D, 0 );
-
-	glPixelStorei( GL_UNPACK_ALIGNMENT, alignment );
-	glPixelStorei( GL_UNPACK_ROW_LENGTH, rowLength );
-	glPixelStorei( GL_UNPACK_SKIP_ROWS, skipRows );
-	glPixelStorei( GL_UNPACK_SKIP_PIXELS, skipPixels );
-	glBindBuffer( GL_PIXEL_UNPACK_BUFFER, static_cast< GLuint >( unpackBuffer ) );
 	spriteTextureStale = false;
 }
 
@@ -567,13 +570,12 @@ FFResult RadarPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 		input = pgl->inputTextures[ 0 ];
 	}
 
-	ScopedGLState restore;
-	const GLint* hostViewport = restore.saved.viewport;
+	HostGLState host;
+	const GLint* hostViewport = host.viewport;
 	const int width           = input ? static_cast< int >( input->Width ) : hostViewport[ 2 ];
 	const int height          = input ? static_cast< int >( input->Height ) : hostViewport[ 3 ];
 	if( width <= 0 || height <= 0 )
 		return FF_FAIL;
-	glDisable( GL_BLEND );
 
 	//-------------------------------------------------------------------
 	// Time: the host's, as real elapsed seconds, frame to frame, in double.
@@ -1083,12 +1085,20 @@ FFResult RadarPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 //---------------------------------------------------------------------------
 FFResult RadarPlugin::DeInitGL()
 {
+	HostGLState host;
 	for( FFGLShader* shader : { &kernelShader, &mapShader, &reflectShader, &paintShader, &compositeShader } )
 		shader->FreeGLResources();
 	quad.Release();
 	phosphor.Destroy();
 	scratch.Destroy();
 	reflect.Destroy();
+	//The beam's table too, and its cache with it: left alive it leaked a
+	//framebuffer and a texture per instance, and a later InitGL (in another
+	//context) would have sampled a name that is not its table, never redrawn
+	//because the beam had not changed.
+	kernel.Destroy();
+	kernelHalfBeam  = -1.0f;
+	kernelSidelobes = -1.0f;
 	for( GLuint* texture : { &fadeTexture, &carryTexture, &spriteTexture } )
 		if( *texture )
 		{

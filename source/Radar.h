@@ -147,6 +147,12 @@ public:
 	{
 		unprimed = on;
 	}
+	/// --redraw's negative control: the analyser snaps on a draw with no time
+	/// in it, as the copied one did -- a whole release on every repeat draw.
+	void SetAudioSnapWithoutTimeForTest( bool on )
+	{
+		analyser.SetSnapWithoutTimeForTest( on );
+	}
 	/// --clock's negative control: elapsed time taken from the host clock as
 	/// a float, the way Resolume's ~499 million ms defeats.
 	void SetFloatClockForTest( bool on )

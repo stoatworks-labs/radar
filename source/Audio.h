@@ -79,6 +79,14 @@ public:
 		priming = on;
 	}
 
+	/// The harness's negative control for a repeat draw: with this on, a frame
+	/// with no time in it (dt == 0) snaps every one-pole to its target, as the
+	/// copied analyser did -- a whole release on every repeat draw.
+	void SetSnapWithoutTimeForTest( bool on )
+	{
+		snapWithoutTimeForTest = on;
+	}
+
 private:
 	std::array< float, kBins > binLevel {};
 	std::array< float, kBins > binPrevious {};
@@ -97,6 +105,7 @@ private:
 	/// Update().
 	bool primed = false;
 	bool priming = true;
+	bool snapWithoutTimeForTest = false;
 
 	unsigned long long onsets = 0;
 };

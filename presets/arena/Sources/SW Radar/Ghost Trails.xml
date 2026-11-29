@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Ghost Trails" uniqueId="RA01" className="SW Radar">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <VideoSource storage="0" name="VideoSource" type="GeneratorVideoSource">
+    <RenderPass name="SW Radar" type="FFGLGenerator" uniqueTypeId="RA01" uniqueId="9310399325365" baseType="Generator">
+      <Params name="Params">
+        <ParamRange name="RPM" T="DOUBLE" default="0.6638243794441223" value="0.626">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Beamwidth" T="DOUBLE" default="0.3758036494255066" value="0.279">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Sidelobes" T="DOUBLE" default="0.3499999940395355" value="0.35">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pulse Length" T="DOUBLE" default="0.6156890988349915" value="0.616">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Range" T="DOUBLE" default="0.6461192965507507" value="0.646">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Gain" T="DOUBLE" default="0.375" value="0.375">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="STC" T="DOUBLE" default="0.6499999761581421" value="0.65">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Clutter" T="DOUBLE" default="0.4000000059604645" value="0.15">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Noise" T="DOUBLE" default="0.30000001192092896" value="0.15">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Contacts" T="DOUBLE" default="7" value="12">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Rain" T="DOUBLE" default="0.4000000059604645" value="0.1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Land" T="DOUBLE" default="0.699999988079071" value="0.3">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Persistence" T="DOUBLE" default="0.48609650135040283" value="0.929">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Flash" T="DOUBLE" default="0.375" value="0.125">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Phosphor" T="FLOAT" default="0" value="1" storeChoices="0"/>
+        <ParamRange name="Rings" T="DOUBLE" default="0.3499999940395355" value="0.2">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Bearing Marks" T="DOUBLE" default="0.5" value="0.3">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Heading Line" T="BOOL" default="1" value="0"/>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="RA01"/>
+    </RenderPass>
+  </VideoSource>
+</Preset>

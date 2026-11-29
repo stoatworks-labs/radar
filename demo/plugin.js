@@ -1135,7 +1135,16 @@ function createRenderer(gl, quad) {
         p.setInt('HeadingLine', params.get('headingLine') > 0.5 ? 1 : 0);
         p.setInt('IsEffect', isEffect ? 1 : 0);
         p.set('MixAmount', isEffect ? Math.min(1, Math.max(0, params.get('mix'))) : 1.0);
+        // The source writes straight alpha, which is how Resolume reads a
+        // source; this canvas is premultiplied, so the colour is multiplied by
+        // its alpha on the way in, as the host does. The Over writes
+        // premultiplied already and goes in as it is.
+        if (!isEffect) {
+          gl.enable(gl.BLEND);
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ZERO, gl.ONE, gl.ZERO);
+        }
         quad.draw();
+        if (!isEffect) gl.disable(gl.BLEND);
         unbind(3);
       }
 
@@ -1317,7 +1326,8 @@ const mounted = mountDemo({
     'Sprite File is a file parameter in the plugin, and the kit has no file control. Here it is a choice of the built-in blip and the repository’s two fixtures (an alien and a panda), and the button under the scope loads a PNG or JPG of your own for the chosen slot. The browser decodes it, not stb_image, and the page reduces it to the plugin’s mask (alpha, or the brightest channel when there is no transparency, box-filtered to 128 texels) with a port of the plugin’s code. Nothing you load leaves the page.',
     'Switching the Plugin dropdown is a new instance, as it would be in Resolume: the phosphor, the antenna and the sea start again, and every control goes to that plugin’s constructor default, because the two plugins declare different controls and different defaults for five of the shared ones (Gain, STC, Clutter, Heading Line, Scope Size).',
     'The clock is the page’s: seconds from frame deltas, capped at a tenth of a second a frame, so on a slow machine the antenna turns slowly rather than jumping. The plugin’s vote on whether the host sends seconds or milliseconds is not ported, because this host’s unit is known. Restart is a clock jump, which the plugin takes as no time passing, so the antenna carries on from where it was; switching the Plugin dropdown is what starts it again. Paused, a moved look control redraws the frame without advancing the antenna.',
-    'Over: the clip is the kit’s generated one, premultiplied, and the plugin reads the brightest channel times alpha — so over the transparency clip a half-transparent edge reflects as alpha squared, where Resolume’s own clips may arrive straight. GetMaxGLTexCoords is 1 here: the page’s textures are exactly the raster.',
+    'Over: the clip is the kit’s generated one, premultiplied, as Resolume hands an effect its input, and the plugin reads its brightest channel, which is already the brightness times the coverage: a transparent area reflects nothing and a half-transparent edge half. GetMaxGLTexCoords is 1 here: the page’s textures are exactly the raster.',
+    'The source writes straight alpha, which is how Resolume reads a source’s output; this page’s canvas is premultiplied, so it multiplies the colour by the alpha on the way in, as the host does.',
     'The page needs 32-bit float render targets and bilinear float filtering (EXT_color_buffer_float, OES_texture_float_linear). The plugin keeps the phosphor in float32 because a paint carries the last one forward through a decay that can be within 1e-3 of 1; a browser without both is refused rather than handed a quietly wrong picture.',
     'Nothing here is measured. The plugin’s harness checks the arc’s width against Beamwidth, the streak against c τ / 2, the R⁻⁴ slope and STC, that every bearing bin is painted exactly once a rotation at any frame rate, the phosphor’s two-term decay to a few ulp, and the Over’s polar mapping of the clip, each with a negative control — and that harness, not this page, is the reason to believe the scope. The plugin itself has never been loaded into Resolume.',
   ],

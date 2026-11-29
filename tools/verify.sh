@@ -192,8 +192,11 @@ step "Checks (this Mac's GPU, 1280x720 and 320x180)"
 # Every claim the README makes, in the order the README makes them.
 CHECKS="arc pulse sweep persist r4 over-check prime resize clock state
         sprite-file sprite-threshold sprites sprite-speed sprite-beam sprite-repeat sprite-colour
-        sprite-transit sprite-arrivals"
-for check in $CHECKS sweep-law cues names sprite-utf16 sprite-motion sprite-path; do
+        sprite-transit sprite-arrivals alpha"
+# --diag opens the log, once per process: it runs here, on its own. --redraw
+# is a claim about the CPU's time-stepping, compared to the bit between two
+# instances, which the software renderer cannot repeat: it runs here only.
+for check in $CHECKS redraw diag sweep-law cues names sprite-utf16 sprite-motion sprite-path; do
 	if out=$( "$RATEST" --$check 2>&1 ); then
 		printf '   ok   ratest --%s: %s\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' ) checks"
 	else
@@ -217,6 +220,33 @@ for check in $CHECKS; do
 		fail "ratest --$check on the software renderer -- run: RATEST_RENDERER=software $RATEST --$check --size 320x180"
 	fi
 done
+
+#---------------------------------------------------------------------------
+step "Repeat draws"
+#---------------------------------------------------------------------------
+# Resolume draws each instant two or more times (the output, the preview,
+# thumbnails) with SetTime repeating the same time. Everything here runs on
+# elapsed host time, so every frame drawn three times (--repeat 3) must be the
+# frame drawn once, byte for byte: both plugins, 5 s of a beat under a busy
+# mix driving Audio Strobe (and the source's Audio Contacts), six sprites.
+# --redraw (above) is the same claim on the phosphor; this is the 8-bit stream
+# a video would be cut from.
+once=$( mktemp ); thrice=$( mktemp )
+repeat_case() {
+	local label="$1"; shift
+	"$RATEST" "$@" > "$once" 2>/dev/null || fail "$label: ratest $* failed"
+	"$RATEST" --repeat 3 "$@" > "$thrice" 2>/dev/null || fail "$label: ratest --repeat 3 $* failed"
+	local size differ
+	size=$( wc -c < "$once" | tr -d ' ' )
+	differ=$( { cmp -l "$once" "$thrice" || true; } | wc -l | tr -d ' ' )
+	[[ "$size" -gt 0 && "$differ" -eq 0 ]] \
+		|| fail "$label: drawn three times an instant, $differ of $size bytes differ from drawn once"
+	echo "ok   $label: drawn once and three times an instant, all $size bytes the same"
+}
+audio=( --size 160x90 --music --set "Audio Strobe=0.8" --set "Sprite Count=6" )
+repeat_case "source" --pipe --frames 300 "${audio[@]}" --set "Audio Contacts=1"
+repeat_case "Over" --over --film 300 "${audio[@]}"
+rm -f "$once" "$thrice"
 
 #---------------------------------------------------------------------------
 step "Offline (what CI runs)"
@@ -290,6 +320,22 @@ step "Dead controls"
 #---------------------------------------------------------------------------
 # The only thing that catches a uniform whose name does not match the C++.
 python3 tools/sweep.py --build "$BUILD" || fail "a dead control"
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# The XML compiled into both plugins (presets/arena/**.xml) must be what
+# presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
 
 #---------------------------------------------------------------------------
 step "Cost"

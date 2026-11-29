@@ -276,9 +276,11 @@ float surfaceAt( float r, float theta )
 		return 0.0;
 	//The brightest channel, not the luma: a saturated blue ring is as
 	//reflective as a white one (luma would give it 0.07 and drop it under any
-	//threshold). Times alpha, so a transparent area reflects nothing.
+	//threshold). An effect's input is premultiplied, so that channel is
+	//already the brightness times the coverage: a transparent area reflects
+	//nothing and a half-transparent edge half, with no second alpha.
 	vec4 c      = texture( MapTexture, px / ClipRaster * MaxUV );
-	float value = max( c.r, max( c.g, c.b ) ) * c.a;
+	float value = max( c.r, max( c.g, c.b ) );
 	return clamp( ( value - Threshold ) / max( 1.0 - Threshold, 1e-3 ), 0.0, 1.0 );
 }
 
@@ -639,14 +641,19 @@ void main()
 		overlay += 0.8 * lineMask( abs( u.x ) * RadiusPx );
 
 	float inside = clamp( ( 1.0 - r ) * RadiusPx + 0.5, 0.0, 1.0 );
-	vec3 scope   = ( 1.0 - exp( -( light + FaceColour + overlay * OverlayColour ) ) ) * inside;
+	vec3 tube    = 1.0 - exp( -( light + FaceColour + overlay * OverlayColour ) );
 
 	if( IsEffect == 0 )
 	{
-		//Premultiplied: transparent outside the scope, so it composites round.
-		FragColor = vec4( scope, inside );
+		//Straight alpha, which is how Resolume reads a source's output:
+		//transparent outside the scope, so it composites round, and the tube's
+		//own colour on the rim's antialiased edge (premultiplying here would
+		//have the host multiply by the coverage twice and darken the rim).
+		//No colour where there is no coverage.
+		FragColor = vec4( inside > 0.0 ? tube : vec3( 0.0 ), inside );
 		return;
 	}
+	vec3 scope = tube * inside;
 	//The clip's own texel, fetched, not filtered: a filtered read at a texel
 	//centre is exact on a GPU and was not on the software renderer, and Mix 0
 	//must hand the clip back bit for bit.

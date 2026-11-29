@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Radar
-    VERSION 0.3.0
+    VERSION 0.3.1
     LANGUAGES CXX
 )
 
@@ -78,6 +78,8 @@ add_library(radar_core OBJECT
     source/Shaders.cpp
     source/Radar.h
     source/Radar.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(radar_core PUBLIC source)
@@ -87,6 +89,13 @@ target_include_directories(radar_core PRIVATE external/stb)
 target_link_libraries(radar_core PUBLIC ffgl::sdk)
 target_compile_definitions(radar_core PUBLIC RADAR_VERSION="${PROJECT_VERSION}")
 set_target_properties(radar_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# RA01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(radar_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" RA01)
 
 # On Windows/Linux the SDK headers we include pull in <GL/glew.h>. The SDK links
 # GLEW privately, so consumers need it too for the include path (and for the

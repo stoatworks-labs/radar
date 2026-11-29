@@ -7,6 +7,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace radar::diag
@@ -67,8 +69,14 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	//mkdir(2), a component at a time, never a shell: `std::system( "mkdir -p
+	//'...'" )` forked one from inside the host (milliseconds, on the render
+	//thread) and a quote in the path broke its quoting, so the log was never
+	//made. An existing component is EEXIST, which is fine.
+	for( size_t i = 1; i < path.size(); ++i )
+		if( path[ i ] == '/' )
+			::mkdir( path.substr( 0, i ).c_str(), 0755 );
+	::mkdir( path.c_str(), 0755 );
 #endif
 }
 

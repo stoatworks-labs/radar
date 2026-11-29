@@ -29,6 +29,8 @@ MUTANTS=(
 	"source/Radar.cpp|headIn ? -std::sin( placed.bearing )|headIn ? +std::sin( placed.bearing )|--sprites|C++: Head In mirrored east for west, - -> +"
 	"source/SpriteImage.cpp|sum[ c ] += m * ( p[ c ] / 255.0 );|sum[ c ] += m * ( p[ 2 ] / 255.0 );|--sprite-file|C++: the picture's colour all blue channel, c -> 2"
 	"source/Swarm.cpp|length - kArrivalShare * shortestTrack|length + kArrivalShare * shortestTrack|--sprite-path|C++: the ones on at once past the first stretch of their track, - -> +"
+	"source/Audio.cpp|return snap ? 1.0f : 0.0f;|return snap ? 1.0f : 1.0f;|--redraw|C++: a draw with no time in it snaps the analyser (a whole release per repeat), 0 -> 1"
+	"source/Shaders.cpp|FragColor = vec4( inside > 0.0 ? tube : vec3( 0.0 ), inside );|FragColor = vec4( inside > 1.0 ? tube : vec3( 0.0 ), inside );|--alpha|GLSL: the source's rim loses its colour, 0.0 -> 1.0"
 )
 
 caught=0
