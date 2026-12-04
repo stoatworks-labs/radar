@@ -202,7 +202,7 @@ Read `AGENTS.md` before touching the sweep (`Sweep.h`), the per-column timing in
   eleven presets listed and recalled exactly (`arena_presets.py check`) and drawn as
   stills (`shots`), never checked moving; otherwise oxbow selftest only. On Windows:
   the fleet's Arena gate (see AGENTS.md), at v0.3.0, sprites and Transit included;
-  v0.3.1 on Windows: WINDOWS_PENDING. No OpenFX port.
+  v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File). No OpenFX port.
 - **Path, Start With, Head In and Sprite Colour (v0.3.0)** have been driven in Arena on Windows only
   (the gate, 17/17 on 3943847, and by hand), never on macOS (the presets leave the Sprites group alone).
 - plugin-bench's `arena/expect/radar.json` carries the v0.3.0 rows (034d808); the gate can't see

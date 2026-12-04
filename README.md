@@ -7,7 +7,7 @@
 > The other host it's met on macOS is [oxbow](https://github.com/stoatworks-labs/oxbow), a real
 > FFGL host that isn't Resolume. On Windows both plugins passed the fleet's Arena gate in
 > Resolume Arena 7.27.1 on software rendering, sprites included, at v0.3.0;
-> v0.3.1 on Windows: WINDOWS_PENDING. Everything else is measured by an offline
+> v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File). Everything else is measured by an offline
 > harness that drives the real plugin classes in a headless GL context, on this Mac's GPU at
 > two rasters and again on Apple's software renderer, and every check is also run against a
 > wrong model to make sure it can fail. The numbers, and what I haven't tried yet, are under
@@ -239,7 +239,7 @@ port, but there is a [browser demo](https://radar-demo.stoatworks-labs.com/)
 
 ### In Resolume Arena, on Windows
 
-v0.3.1 on Windows: WINDOWS_PENDING.
+v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File).
 
 A build of the v0.3.0 code (CI's MSVC DLLs from 3943847, the same but for the version number)
 loads, registers and renders in Resolume Arena 7.27.1 on software rendering (win-lab, Mesa

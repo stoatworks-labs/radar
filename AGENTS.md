@@ -10,7 +10,7 @@ Public at github.com/stoatworks-labs/radar: **v0.1.0** 2026-09-25, **v0.2.0** (t
 2026-10-15, **v0.3.0** (Path, Start With, Head In, Sprite Colour) 2026-10-16. **v0.3.1** adds
 Arena-native presets (eleven, below) and the fixes under "Resolume's habits, found for v0.3.1"
 in the traps. On macOS Resolume has only driven it through its REST API (the presets);
-v0.3.1 on Windows: WINDOWS_PENDING.
+v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File).
 
 ## The one idea
 
@@ -876,7 +876,7 @@ Assumed, or not done:
   Arena does, not watched in Arena.
 - **Windows, v0.1.0, in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, no sound
   device, 2026-09-25; v0.2.0's and v0.3.0's gates are in the two Sprites sections above;
-  v0.3.1 on Windows: WINDOWS_PENDING): the DLLs release.yml built from f50bacb (the registered tree)
+  v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File)): the DLLs release.yml built from f50bacb (the registered tree)
   load from Extra Effects, register as `SW Radar` / `RA01` / source and `SW Radar
   Over` / `RA02` / effect, all 29 + 27 host controls match the declaration
   (`plugin-bench/arena/expect/radar.json`, seeded by `seed_expect.py` and annotated:

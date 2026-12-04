@@ -44,7 +44,7 @@ east with the trail fading behind it.*
 > 34, with the rest inconclusive (none dead). The v0.3.0 controls are among the inconclusive ones,
 > as they would be: Path and Start With only act as sprites start. The harness's own sweep (every
 > one of the 71 parameters moves the picture) covers the rest. v0.2.0 passed the same gate with 40
-> and 38 controls, v0.1.0 with 29 and 27. v0.3.1 on Windows: WINDOWS_PENDING.
+> and 38 controls, v0.1.0 with 29 and 27. v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File).
 >
 > The sprites were also tried by hand in SW Radar, ten of them. At v0.2.0: the built-in blip, the
 > test alien as a PNG, the same PNG from a folder named with accents, emoji and katakana, a file
@@ -648,7 +648,7 @@ Resolume has bound changes the picture, and nothing of theirs is left bound for 
   measured offline against the real plugin classes in a headless GL context, plus an `oxbow`
   load, and the v0.3.1 fixes are proven by the harness, not in Resolume. No real audio has
   reached it in a host: the audio controls were checked with a synthetic spectrum only.
-  v0.3.1 on Windows: WINDOWS_PENDING.
+  v0.3.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped), though the gate couldn't exercise the controls (nothing loaded into Sprite File).
 - **Never seen on camera footage**, only on Resolume's bundled CG loops and the harness's card.
 - **Only ever run on an Apple M4 Max**, although the macOS build contains an Intel slice. On
   Windows, see the note at the top of this guide.
